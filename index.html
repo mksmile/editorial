@@ -828,6 +828,10 @@ function getAudioMeta(id) {
   const m = audioManifest[String(id)];
   return m && m.file ? m : null;
 }
+// mp3가 재생성되면 rev가 바뀌므로 브라우저 캐시의 옛 파일 대신 새 파일을 받는다
+function getAudioUrl(m) {
+  return m.file + (m.rev ? "?v=" + encodeURIComponent(m.rev) : "");
+}
 function fmtTime(sec) {
   if (!isFinite(sec) || sec < 0) sec = 0;
   const s = Math.floor(sec);
@@ -908,7 +912,7 @@ function loadTrack(idx, autoplay) {
   }
   currentAudioId = id;
   preloadedId = null;
-  audioEl.src = m.file;
+  audioEl.src = getAudioUrl(m);
   audioEl.defaultPlaybackRate = playbackRate;
   audioEl.playbackRate = playbackRate;
   audioEl.load();
@@ -933,7 +937,7 @@ function preloadUpcoming(immediate) {
   if (!immediate && remaining > 30) return;
   preloadedId = nextId;
   try {
-    fetch(m.file, {cache: "force-cache"})
+    fetch(getAudioUrl(m), {cache: "force-cache"})
       .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.blob(); })
       .then(() => {})
       .catch(() => { if (preloadedId === nextId) preloadedId = null; });
