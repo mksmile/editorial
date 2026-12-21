@@ -71,9 +71,9 @@
 
   /* 읽기 */
   .read-box { background: #fff; border-radius: 16px; padding: 22px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
-  .read-top { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .read-top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-bottom: 18px; }
   .back-btn { background: none; border: none; color: #4a90d9; font-weight: 700; cursor: pointer; font-size: 15px; padding: 0; white-space: nowrap; }
-  .scroll-btn { background: #fff; border: 1.5px solid #4a90d9; color: #4a90d9; border-radius: 8px; padding: 6px 14px; font-weight: 700; cursor: pointer; font-size: 14px; white-space: nowrap; }
+  .scroll-btn { background: #fff; border: 1.5px solid #4a90d9; color: #4a90d9; border-radius: 8px; padding: 6px 11px; font-weight: 700; cursor: pointer; font-size: 13px; white-space: nowrap; }
   .read-title { font-weight: 800; font-size: 21px; color: #1a1a2e; line-height: 1.4; margin-bottom: 18px; padding-bottom: 14px; }
   .read-content { color: #333; line-height: var(--lh); font-size: var(--fs); white-space: pre-wrap; }
   .action-row { display: flex; gap: 10px; margin-top: 28px; }
@@ -102,6 +102,30 @@
   .scroll-play { width: 44px; height: 44px; border-radius: 50%; border: none; background: #4a90d9; color: #fff; font-size: 20px; cursor: pointer; flex-shrink: 0; }
   .scroll-close { background: none; border: none; font-size: 22px; cursor: pointer; color: #999; flex-shrink: 0; }
   input[type=range] { width: 100%; }
+
+  /* 읽어주기 버튼 · 따라가기 하이라이트 */
+  .tts-btn { background: #fff; border: 1.5px solid #4a90d9; color: #4a90d9; border-radius: 8px; padding: 6px 11px; font-weight: 700; cursor: pointer; font-size: 13px; white-space: nowrap; }
+  .tts-btn.on { background: #4a90d9; color: #fff; }
+  .read-content .tts-unit { margin: 0 0 calc(var(--fs) * var(--lh)); white-space: pre-wrap; border-radius: 6px; transition: background-color 0.25s ease, box-shadow 0.25s ease; }
+  .read-content .tts-unit:last-child { margin-bottom: 0; }
+  body.tts-on .read-content .tts-unit { cursor: pointer; }
+  .read-title.tts-active, .read-content .tts-unit.tts-active { background: #fff3c4; box-shadow: 0 0 0 6px #fff3c4; }
+  body.tts-on { padding-bottom: 150px; }
+
+  /* 읽어주기 바 */
+  .tts-bar { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #e6ebf3; padding: 10px 14px 18px; z-index: 210; box-shadow: 0 -4px 14px rgba(0,0,0,0.10); }
+  .tts-bar.on { display: flex; align-items: center; gap: 10px; }
+  .tts-play { width: 44px; height: 44px; border-radius: 50%; border: none; background: #4a90d9; color: #fff; font-size: 18px; cursor: pointer; flex-shrink: 0; }
+  .tts-stop { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid #cbd5e1; background: #fff; color: #64748b; font-size: 14px; cursor: pointer; flex-shrink: 0; }
+  .tts-info { flex: 1; min-width: 0; }
+  .tts-status { font-size: 12px; color: #64748b; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tts-speed-line { display: flex; align-items: center; gap: 8px; }
+  .tts-speed-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .tts-speed-label span { color: #4a90d9; font-weight: 700; }
+  #ttsRate { flex: 1; width: auto; }
+  .tts-voice-select { flex: 1; min-width: 0; max-width: 200px; padding: 7px 9px; border-radius: 8px; border: 1.5px solid #dde3ec; font-size: 13px; font-family: inherit; background: #fff; color: #444; }
+  #ttsBar.on ~ .toast { bottom: 165px; }
+  .scroll-bar.on ~ .toast { bottom: 130px; }
 
   .empty { text-align: center; color: #aaa; margin-top: 60px; }
   .empty-icon { font-size: 48px; margin-bottom: 12px; }
@@ -144,6 +168,17 @@
         <span class="range-val" id="lhVal">1.9</span>
       </div>
     </div>
+    <div class="settings-row">
+      <span class="settings-label">읽기 배속</span>
+      <div class="range-wrap">
+        <input type="range" min="0.5" max="2.0" step="0.1" value="1.0" id="ttsRateSetting" oninput="setTTSRate(this.value,false)" onchange="setTTSRate(this.value,true)">
+        <span class="range-val" id="ttsRateSettingVal">1.0x</span>
+      </div>
+    </div>
+    <div class="settings-row">
+      <span class="settings-label">읽기 음성</span>
+      <select class="tts-voice-select" id="ttsVoiceSelect" onchange="onTTSVoiceChange()"></select>
+    </div>
   </div>
 
   <!-- 목록 -->
@@ -178,6 +213,7 @@
       <div class="read-top">
         <button class="back-btn" onclick="showView('list',false,false)">← 목록으로</button>
         <button class="scroll-btn" id="scrollToggleBtn" onclick="toggleScroll()">▶ 자동스크롤</button>
+        <button class="tts-btn" id="ttsToggleBtn" onclick="toggleTTS()">🔊 읽어주기</button>
       </div>
       <div class="card-meta" id="readMeta"></div>
       <div class="read-title" id="readTitle"></div>
@@ -215,6 +251,20 @@
       oninput="document.getElementById('scrollSpeedVal').textContent=this.value; restartScroll();">
   </div>
   <button class="scroll-close" onclick="stopScroll()">✕</button>
+</div>
+
+<!-- 읽어주기 바 -->
+<div class="tts-bar" id="ttsBar">
+  <button class="tts-play" id="ttsPlayBtn" onclick="toggleTTSPause()" title="일시정지 / 재개">⏸</button>
+  <button class="tts-stop" id="ttsStopBtn" onclick="stopTTS()" title="정지">⏹</button>
+  <div class="tts-info">
+    <div class="tts-status" id="ttsStatus">읽는 중</div>
+    <div class="tts-speed-line">
+      <span class="tts-speed-label">배속 <span id="ttsRateVal">1.0x</span></span>
+      <input type="range" min="0.5" max="2.0" step="0.1" value="1.0" id="ttsRate"
+        oninput="setTTSRate(this.value,false)" onchange="setTTSRate(this.value,true)">
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -280,7 +330,7 @@ function switchMode(m) {
 
 // ── 뷰 전환 ──────────────────────────
 function showView(v, reload, push) {
-  if (v !== "read") stopScroll();
+  if (v !== "read") { stopScroll(); stopTTS(); }
   ["List","Write","Read"].forEach(n =>
     document.getElementById("view"+n).style.display = "none");
   document.getElementById("view"+v.charAt(0).toUpperCase()+v.slice(1)).style.display = "block";
@@ -453,10 +503,11 @@ function openRead(id) {
   const name = selectedItem.paper || selectedItem.source || "기타";
   const color = selectedItem.paper ? (EDITORIAL_COLORS[selectedItem.paper]||"#7f8c8d") : getSourceColor(selectedItem.source);
   document.getElementById("readMeta").innerHTML = tagHtml(name,color) + `<span class="card-date">${fmtDate(selectedItem.date||selectedItem.savedAt)}</span>`;
+  stopTTS();
   const titleEl = document.getElementById("readTitle");
   titleEl.textContent = selectedItem.title;
   titleEl.style.borderBottom = `3px solid ${color}`;
-  document.getElementById("readContent").textContent = selectedItem.content;
+  renderReadContent(selectedItem.content);
   document.getElementById("progressBar").style.width = "0%";
   showView("read", false, true);
   window.scrollTo(0, 0);
@@ -673,6 +724,7 @@ async function deleteBlogSource(id) {
 let scrollTimer = null, scrolling = false;
 function toggleScroll() { scrolling ? stopScroll() : startScroll(); }
 function startScroll() {
+  if (ttsState !== "idle") stopTTS();
   scrolling = true;
   document.getElementById("scrollBar").classList.add("on");
   document.getElementById("scrollToggleBtn").textContent = "⏹ 스크롤중";
@@ -707,6 +759,405 @@ function stopScroll() {
   document.getElementById("scrollPlayBtn").textContent = "⏸";
 }
 
+// ── 음성 읽어주기 (Web Speech API) ──────
+const TTS_RATE_MIN = 0.5, TTS_RATE_MAX = 2.0;
+let ttsUnits = [];        // [{el, text, chunks}]
+let ttsIndex = 0, ttsChunkIndex = 0;
+let ttsState = "idle";    // idle | speaking | paused
+let ttsSession = 0;
+let ttsUtter = null;
+let ttsVoices = [];
+let ttsRate = 1;
+let ttsSelectedVoiceName = "";
+let ttsHintShown = false;
+
+function ttsSupported() {
+  return typeof window !== "undefined" && "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function";
+}
+
+function isKoreanVoice(v) {
+  const l = String(v.lang || "").toLowerCase().replace("_", "-");
+  return l === "ko" || l.indexOf("ko-") === 0;
+}
+function voiceScore(v) {
+  const n = String(v.name || "").toLowerCase();
+  let s = 0;
+  if (n.indexOf("google") !== -1) s += 60;
+  if (n.indexOf("samsung") !== -1 || n.indexOf("삼성") !== -1) s += 50;
+  if (n.indexOf("microsoft") !== -1) s += 40;
+  if (n.indexOf("yuna") !== -1 || n.indexOf("유나") !== -1) s += 30;
+  if (/premium|enhanced|natural|neural/.test(n)) s += 25;
+  if (/heami|sunhi|injun|gildong|jiyeon/.test(n)) s += 10;
+  if (v.default) s += 3;
+  return s;
+}
+function byVoiceScore(a, b) { return voiceScore(b) - voiceScore(a); }
+function getTTSVoices() {
+  if (!ttsSupported()) return [];
+  let v = [];
+  try { v = window.speechSynthesis.getVoices() || []; } catch(e) { v = []; }
+  if (v.length !== ttsVoices.length) {
+    ttsVoices = v;
+    renderTTSVoiceOptions();
+  } else if (v.length) {
+    ttsVoices = v;
+  }
+  return ttsVoices;
+}
+function pickTTSVoice() {
+  const voices = getTTSVoices();
+  if (!voices.length) return null;
+  if (ttsSelectedVoiceName) {
+    const picked = voices.find(v => v.name === ttsSelectedVoiceName);
+    if (picked) return picked;
+  }
+  const ko = voices.filter(isKoreanVoice).sort(byVoiceScore);
+  return ko.length ? ko[0] : null;
+}
+function loadTTSVoices() {
+  if (!ttsSupported()) return;
+  let v = [];
+  try { v = window.speechSynthesis.getVoices() || []; } catch(e) { v = []; }
+  ttsVoices = v;
+  renderTTSVoiceOptions();
+}
+function renderTTSVoiceOptions() {
+  const sel = document.getElementById("ttsVoiceSelect");
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = "";
+  const addOpt = (parent, value, label) => {
+    const o = document.createElement("option");
+    o.value = value; o.textContent = label;
+    parent.appendChild(o);
+  };
+  if (!ttsVoices.length) {
+    addOpt(sel, "", "음성 목록을 불러오는 중…");
+    return;
+  }
+  addOpt(sel, "", "자동 (한국어 음성 우선)");
+  const ko = ttsVoices.filter(isKoreanVoice).sort(byVoiceScore);
+  const others = ttsVoices.filter(v => !isKoreanVoice(v)).sort((a, b) =>
+    String(a.lang || "").localeCompare(String(b.lang || "")) || String(a.name || "").localeCompare(String(b.name || "")));
+  if (ko.length) {
+    const g = document.createElement("optgroup"); g.label = "한국어";
+    ko.forEach(v => addOpt(g, v.name, `${v.name}${v.lang ? ` · ${v.lang}` : ""}`));
+    sel.appendChild(g);
+  }
+  if (others.length) {
+    const g = document.createElement("optgroup"); g.label = ko.length ? "다른 언어" : "사용 가능한 음성 (한국어 없음)";
+    others.forEach(v => addOpt(g, v.name, `${v.name} (${v.lang || "?"})`));
+    sel.appendChild(g);
+  }
+  const want = ttsSelectedVoiceName || prev || "";
+  if (want && Array.from(sel.options).some(o => o.value === want)) sel.value = want;
+  else sel.value = "";
+}
+function onTTSVoiceChange() {
+  const sel = document.getElementById("ttsVoiceSelect");
+  ttsSelectedVoiceName = sel ? (sel.value || "") : "";
+  try {
+    if (ttsSelectedVoiceName) localStorage.setItem("ttsVoice", ttsSelectedVoiceName);
+    else localStorage.removeItem("ttsVoice");
+  } catch(e) {}
+  if (ttsState === "speaking") restartTTSCurrentChunk();
+}
+function loadTTSInfo() {
+  const savedRate = parseFloat(localStorage.getItem("ttsRate"));
+  ttsRate = (isFinite(savedRate) && savedRate >= TTS_RATE_MIN && savedRate <= TTS_RATE_MAX)
+    ? Math.round(savedRate * 10) / 10 : 1;
+  try { ttsSelectedVoiceName = localStorage.getItem("ttsVoice") || ""; } catch(e) { ttsSelectedVoiceName = ""; }
+  setTTSRate(ttsRate, false);
+  if (ttsSupported()) {
+    window.speechSynthesis.onvoiceschanged = loadTTSVoices;
+    loadTTSVoices();
+  } else {
+    const sel = document.getElementById("ttsVoiceSelect");
+    if (sel) {
+      sel.innerHTML = "";
+      const o = document.createElement("option");
+      o.value = ""; o.textContent = "이 브라우저는 음성 읽기를 지원하지 않아요";
+      sel.appendChild(o);
+    }
+  }
+}
+function setTTSRate(val, restart) {
+  let r = parseFloat(val);
+  if (!isFinite(r)) r = 1;
+  r = Math.min(TTS_RATE_MAX, Math.max(TTS_RATE_MIN, Math.round(r * 10) / 10));
+  ttsRate = r;
+  try { localStorage.setItem("ttsRate", String(r)); } catch(e) {}
+  const label = r.toFixed(1) + "x";
+  const v1 = document.getElementById("ttsRateVal");
+  if (v1) v1.textContent = label;
+  const v2 = document.getElementById("ttsRateSettingVal");
+  if (v2) v2.textContent = label;
+  const s1 = document.getElementById("ttsRate");
+  if (s1 && parseFloat(s1.value) !== r) s1.value = r;
+  const s2 = document.getElementById("ttsRateSetting");
+  if (s2 && parseFloat(s2.value) !== r) s2.value = r;
+  if (restart) restartTTSCurrentChunk();
+}
+
+// 제목/문단 하나를 문장·짧은 구절 단위(≤120자)로 나눠 모바일에서 끊기지 않게 함
+function splitIntoChunks(text, maxLen) {
+  maxLen = maxLen || 120;
+  const clean = String(text || "").replace(/\s+/g, " ").trim();
+  if (!clean) return [];
+  const enders = ".!?。！？…";
+  const closers = "\"”’')]」』";
+  const sentences = [];
+  let start = 0;
+  for (let i = 0; i < clean.length; i++) {
+    if (enders.indexOf(clean[i]) === -1) continue;
+    let j = i + 1;
+    while (j < clean.length && (enders.indexOf(clean[j]) !== -1 || closers.indexOf(clean[j]) !== -1)) j++;
+    if (j >= clean.length || /\s/.test(clean[j])) {
+      const s = clean.slice(start, j).trim();
+      if (s) sentences.push(s);
+      start = j;
+      i = j - 1;
+    }
+  }
+  if (start < clean.length) {
+    const rest = clean.slice(start).trim();
+    if (rest) sentences.push(rest);
+  }
+  const chunks = [];
+  let cur = "";
+  const splitLong = (s) => {
+    let rest = s;
+    while (rest.length > maxLen) {
+      let cut = rest.lastIndexOf(",", maxLen);
+      if (cut < maxLen * 0.4) cut = rest.lastIndexOf("·", maxLen);
+      if (cut < maxLen * 0.4) cut = rest.lastIndexOf(" ", maxLen);
+      if (cut < maxLen * 0.4) cut = maxLen - 1;
+      chunks.push(rest.slice(0, cut + 1).trim());
+      rest = rest.slice(cut + 1).trim();
+    }
+    return rest;
+  };
+  for (const s of sentences) {
+    if (cur && cur.length + 1 + s.length > maxLen) {
+      chunks.push(cur);
+      cur = "";
+    }
+    if (s.length > maxLen) {
+      if (cur) { chunks.push(cur); cur = ""; }
+      cur = splitLong(s);
+    } else {
+      cur = cur ? cur + " " + s : s;
+    }
+  }
+  if (cur) chunks.push(cur);
+  return chunks.filter(c => c.trim() !== "");
+}
+
+function renderReadContent(content) {
+  const box = document.getElementById("readContent");
+  box.innerHTML = "";
+  ttsUnits = [];
+  const text = String(content || "").replace(/\r\n/g, "\n");
+  const paras = text.split(/\n[ \t]*\n+/)
+    .map(s => s.replace(/^\n+|\n+$/g, ""))
+    .filter(s => s.trim() !== "");
+  paras.forEach((para, i) => {
+    const p = document.createElement("p");
+    p.className = "tts-unit";
+    p.textContent = para;
+    p.dataset.ttsIndex = String(i + 1);   // 0은 제목
+    p.addEventListener("click", () => onTTSUnitClick(p));
+    box.appendChild(p);
+  });
+  buildTTSUnits();
+}
+function buildTTSUnits() {
+  const units = [];
+  const titleEl = document.getElementById("readTitle");
+  const titleText = String(titleEl.textContent || "").replace(/\s+/g, " ").trim();
+  if (titleText) units.push({ el: titleEl, text: titleText, chunks: splitIntoChunks(titleText) });
+  document.querySelectorAll("#readContent .tts-unit").forEach(p => {
+    const t = String(p.textContent || "").replace(/\s+/g, " ").trim();
+    if (t) units.push({ el: p, text: t, chunks: splitIntoChunks(t) });
+  });
+  ttsUnits = units;
+}
+
+function showTTSBar(on) {
+  const bar = document.getElementById("ttsBar");
+  if (bar) bar.classList.toggle("on", !!on);
+  document.body.classList.toggle("tts-on", !!on);
+}
+function updateTTSStatus() {
+  const el = document.getElementById("ttsStatus");
+  if (!el) return;
+  if (ttsState === "idle") { el.textContent = ""; return; }
+  const bodyCount = Math.max(0, ttsUnits.length - 1);
+  const pos = ttsIndex === 0 ? "제목" : (bodyCount ? `${ttsIndex}/${bodyCount} 문단` : "본문");
+  el.textContent = (ttsState === "paused" ? "⏸ 일시정지 · " : "🔊 읽는 중 · ") + pos;
+}
+function updateTTSUI() {
+  const playing = ttsState === "speaking";
+  const active = ttsState !== "idle";
+  const playBtn = document.getElementById("ttsPlayBtn");
+  if (playBtn) playBtn.textContent = playing ? "⏸" : "▶";
+  const toggleBtn = document.getElementById("ttsToggleBtn");
+  if (toggleBtn) {
+    toggleBtn.textContent = active ? "⏹ 그만 읽기" : "🔊 읽어주기";
+    toggleBtn.classList.toggle("on", active);
+  }
+  updateTTSStatus();
+}
+function clearTTSHighlight() {
+  document.querySelectorAll(".tts-active").forEach(el => el.classList.remove("tts-active"));
+}
+function scrollTTSIntoView(el) {
+  if (!el || !el.getBoundingClientRect) return;
+  const rect = el.getBoundingClientRect();
+  const bar = document.getElementById("ttsBar");
+  const barH = bar && bar.classList.contains("on") ? bar.offsetHeight : 0;
+  const topLimit = 64;
+  const bottomLimit = window.innerHeight - barH - 20;
+  if (rect.top < topLimit || rect.bottom > bottomLimit) {
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+  }
+}
+function highlightTTSUnit(i) {
+  clearTTSHighlight();
+  const unit = ttsUnits[i];
+  if (unit && unit.el) {
+    unit.el.classList.add("tts-active");
+    scrollTTSIntoView(unit.el);
+  }
+  updateTTSStatus();
+}
+
+function speakTTSChunk(mySession) {
+  if (ttsState !== "speaking" || mySession !== ttsSession) return;
+  const unit = ttsUnits[ttsIndex];
+  if (!unit) { finishTTS(); return; }
+  const chunks = unit.chunks || [];
+  if (ttsChunkIndex >= chunks.length) { advanceTTSUnit(mySession); return; }
+  highlightTTSUnit(ttsIndex);
+  const u = new SpeechSynthesisUtterance(chunks[ttsChunkIndex]);
+  const voice = pickTTSVoice();
+  if (voice) { u.voice = voice; u.lang = voice.lang || "ko-KR"; }
+  else { u.lang = "ko-KR"; }
+  u.rate = ttsRate;
+  u.pitch = 1;
+  u.volume = 1;
+  u.onend = () => {
+    if (mySession !== ttsSession || ttsState !== "speaking") return;
+    ttsChunkIndex++;
+    const cur = ttsUnits[ttsIndex];
+    if (cur && ttsChunkIndex < cur.chunks.length) {
+      setTimeout(() => speakTTSChunk(mySession), 30);
+    } else {
+      advanceTTSUnit(mySession);
+    }
+  };
+  u.onerror = (ev) => {
+    if (mySession !== ttsSession) return;
+    if (ev && (ev.error === "interrupted" || ev.error === "canceled")) return;
+    console.warn("TTS 오류:", ev && ev.error);
+    if (ttsState !== "speaking") return;
+    ttsChunkIndex++;
+    const cur = ttsUnits[ttsIndex];
+    if (cur && ttsChunkIndex < cur.chunks.length) {
+      setTimeout(() => speakTTSChunk(mySession), 60);
+    } else {
+      advanceTTSUnit(mySession);
+    }
+  };
+  ttsUtter = u;   // GC 방지
+  try { window.speechSynthesis.speak(u); } catch(e) { console.warn("TTS speak 실패:", e); }
+  updateTTSStatus();
+}
+function advanceTTSUnit(mySession) {
+  if (mySession !== ttsSession || ttsState !== "speaking") return;
+  let i = ttsIndex + 1;
+  while (i < ttsUnits.length && (!ttsUnits[i].chunks || !ttsUnits[i].chunks.length)) i++;
+  if (i >= ttsUnits.length) { finishTTS(); return; }
+  ttsIndex = i; ttsChunkIndex = 0;
+  setTimeout(() => speakTTSChunk(mySession), 30);
+}
+
+function startTTS(fromIndex) {
+  if (!ttsSupported()) { toast("이 브라우저는 음성 읽기를 지원하지 않아요."); return; }
+  if (scrolling) stopScroll();
+  if (!ttsUnits.length) buildTTSUnits();
+  if (!ttsUnits.length) { toast("읽을 내용이 없어요."); return; }
+  const idx = (typeof fromIndex === "number" && fromIndex >= 0 && fromIndex < ttsUnits.length) ? fromIndex : 0;
+  ttsSession++;
+  const mySession = ttsSession;
+  try { window.speechSynthesis.cancel(); } catch(e) {}
+  ttsIndex = idx; ttsChunkIndex = 0;
+  ttsState = "speaking";
+  showTTSBar(true);
+  updateTTSUI();
+  setTimeout(() => speakTTSChunk(mySession), 80);
+  if (!ttsHintShown) {
+    ttsHintShown = true;
+    toast("문단을 탭하면 그 문단부터 읽어요");
+  }
+}
+function pauseTTS() {
+  if (ttsState !== "speaking") return;
+  ttsState = "paused";
+  ttsSession++;
+  ttsUtter = null;
+  try { window.speechSynthesis.cancel(); } catch(e) {}
+  updateTTSUI();
+}
+function resumeTTS() {
+  if (ttsState !== "paused") return;
+  ttsState = "speaking";
+  ttsSession++;
+  const mySession = ttsSession;
+  try { window.speechSynthesis.cancel(); } catch(e) {}
+  updateTTSUI();
+  setTimeout(() => speakTTSChunk(mySession), 80);
+}
+function restartTTSCurrentChunk() {
+  if (ttsState !== "speaking") return;
+  ttsSession++;
+  const mySession = ttsSession;
+  try { window.speechSynthesis.cancel(); } catch(e) {}
+  setTimeout(() => speakTTSChunk(mySession), 80);
+}
+function toggleTTSPause() {
+  if (!ttsSupported()) { toast("이 브라우저는 음성 읽기를 지원하지 않아요."); return; }
+  if (ttsState === "speaking") pauseTTS();
+  else if (ttsState === "paused") resumeTTS();
+  else startTTS(0);
+}
+function toggleTTS() {
+  if (ttsState === "idle") startTTS(0);
+  else stopTTS();
+}
+function stopTTS() {
+  ttsSession++;
+  ttsState = "idle";
+  ttsUtter = null;
+  try { if (ttsSupported()) window.speechSynthesis.cancel(); } catch(e) {}
+  ttsIndex = 0; ttsChunkIndex = 0;
+  clearTTSHighlight();
+  showTTSBar(false);
+  updateTTSUI();
+}
+function finishTTS() {
+  stopTTS();
+  toast("낭독을 마쳤어요.");
+}
+function onTTSUnitClick(p) {
+  if (ttsState === "idle") return;
+  if (window.getSelection && String(window.getSelection()).trim() !== "") return;
+  const idx = parseInt(p.dataset.ttsIndex, 10);
+  if (!isFinite(idx) || idx < 0 || idx >= ttsUnits.length) return;
+  startTTS(idx);
+}
+
 // ── 진행바 ────────────────────────────
 function updateProgress() {
   const scrollTop = window.scrollY;
@@ -718,11 +1169,14 @@ window.addEventListener("scroll", updateProgress);
 
 // ── 초기화 ───────────────────────────
 loadSettings();
+loadTTSInfo();
 history.replaceState({view:"list", mode:"editorial"}, "", "");
 // 블로그 소스 + 블로그 글 동시 로드 (배지 표시 위해)
 loadBlogSources();
 fetchBlog();
 loadEditorialList();
+window.addEventListener("beforeunload", () => { try { if (ttsSupported()) window.speechSynthesis.cancel(); } catch(e) {} });
+window.addEventListener("pagehide", () => { try { if (ttsSupported()) window.speechSynthesis.cancel(); } catch(e) {} });
 </script>
 </body>
 </html>
