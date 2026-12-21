@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>보관함</title>
 <style>
-  :root { --fs: 18px; --lh: 1.9; }
+  :root { --fs: 18px; --lh: 1.9; --mini-h: 112px; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: 'Noto Sans KR', sans-serif; background: #f4f6f9; min-height: 100vh; font-size: var(--fs); padding-bottom: 80px; }
 
@@ -103,6 +103,47 @@
   .scroll-close { background: none; border: none; font-size: 22px; cursor: pointer; color: #999; flex-shrink: 0; }
   input[type=range] { width: 100%; }
 
+  /* 오디오 (mp3) */
+  body.has-player { padding-bottom: calc(var(--mini-h) + 100px); }
+  body.select-open { padding-bottom: 150px; }
+  .card.has-audio { display: flex; align-items: flex-start; gap: 12px; }
+  .card-check { flex-shrink: 0; display: flex; align-items: center; justify-content: center; padding: 2px 0 0; cursor: pointer; }
+  .card-check input { width: 22px; height: 22px; accent-color: #4a90d9; cursor: pointer; }
+  .card-body { flex: 1; min-width: 0; }
+  .audio-chip { color: #4a90d9; font-size: 12px; font-weight: 700; background: #eaf3fc; border-radius: 6px; padding: 2px 7px; }
+
+  .select-bar { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 210; background: #fff; border-top: 1px solid #e3e8f0; box-shadow: 0 -4px 12px rgba(0,0,0,0.08); padding: 10px 14px; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .select-bar.on { display: flex; }
+  body.has-player .select-bar { bottom: var(--mini-h); }
+  .select-count { font-size: 14px; font-weight: 700; color: #1a1a2e; margin-right: auto; }
+  .sb-btn { padding: 8px 12px; border-radius: 8px; border: 1.5px solid #dde3ec; background: #fff; color: #555; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .sb-play { padding: 9px 14px; border-radius: 8px; border: none; background: #4a90d9; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; }
+
+  .audio-card { display: none; background: #f7faff; border: 1.5px solid #dbe9fb; border-radius: 14px; padding: 14px 16px 12px; margin-bottom: 18px; }
+  .audio-top { display: flex; align-items: center; gap: 12px; }
+  .audio-play { width: 46px; height: 46px; border-radius: 50%; border: none; background: #4a90d9; color: #fff; font-size: 19px; cursor: pointer; flex-shrink: 0; }
+  .audio-info { flex: 1; min-width: 0; }
+  .audio-label { font-size: 13px; font-weight: 700; color: #4a90d9; margin-bottom: 2px; }
+  .audio-time { font-size: 13px; color: #666; font-variant-numeric: tabular-nums; }
+  .audio-range { width: 100%; accent-color: #4a90d9; margin-top: 10px; cursor: pointer; }
+  .audio-speeds { display: flex; gap: 4px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+  .speed-chip { padding: 5px 7px; border-radius: 8px; border: 1.5px solid #dde3ec; background: #fff; color: #777; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .speed-chip.active { border-color: #4a90d9; color: #4a90d9; background: #eaf3fc; }
+
+  .mini-player { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 220; background: #1a1a2e; color: #fff; box-shadow: 0 -4px 16px rgba(0,0,0,0.25); padding: 0 14px 10px; }
+  .mini-player.on { display: block; }
+  .mini-progress { width: 100%; height: 18px; accent-color: #4a90d9; cursor: pointer; display: block; margin: 0; }
+  .mini-title-row { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+  .mini-title { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-order { font-size: 12px; color: #9fc4ec; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .mini-close { background: none; border: none; color: #aaa; font-size: 18px; cursor: pointer; padding: 2px 4px; flex-shrink: 0; }
+  .mini-ctrls { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+  .mini-btn { background: #ffffff1a; border: none; color: #fff; border-radius: 50%; width: 38px; height: 38px; font-size: 16px; cursor: pointer; flex-shrink: 0; }
+  .mini-btn:disabled { opacity: 0.3; cursor: default; }
+  .mini-play { background: #4a90d9; width: 42px; height: 42px; font-size: 18px; }
+  .mini-time { font-size: 12px; color: #bbb; font-variant-numeric: tabular-nums; margin-left: 2px; white-space: nowrap; }
+  .mini-speed { margin-left: auto; background: #ffffff1a; border: none; color: #fff; border-radius: 8px; padding: 8px 12px; font-weight: 700; font-size: 13px; cursor: pointer; flex-shrink: 0; }
+
   .empty { text-align: center; color: #aaa; margin-top: 60px; }
   .empty-icon { font-size: 48px; margin-bottom: 12px; }
   .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background: #333; color: #fff; border-radius: 10px; padding: 10px 24px; font-size: 14px; z-index: 999; box-shadow: 0 4px 16px rgba(0,0,0,0.2); display: none; white-space: nowrap; }
@@ -181,6 +222,17 @@
       </div>
       <div class="card-meta" id="readMeta"></div>
       <div class="read-title" id="readTitle"></div>
+      <div class="audio-card" id="readAudio">
+        <div class="audio-top">
+          <button class="audio-play" id="readAudioPlay" onclick="toggleReadAudio()" aria-label="재생/일시정지">▶</button>
+          <div class="audio-info">
+            <div class="audio-label" id="readAudioLabel">🎧 이 사설 듣기</div>
+            <div class="audio-time"><span id="readAudioCur">0:00</span> / <span id="readAudioDur">0:00</span></div>
+          </div>
+          <div class="audio-speeds" id="readSpeeds"></div>
+        </div>
+        <input type="range" class="audio-range" id="readAudioRange" min="0" max="100" step="0.1" value="0" oninput="seekFromRead(this.value)" aria-label="재생 위치">
+      </div>
       <div class="read-content" id="readContent"></div>
       <div class="action-row">
         <button class="btn-outline-blue" onclick="openEdit()">✏️ 수정</button>
@@ -219,6 +271,34 @@
 
 <div class="toast" id="toast"></div>
 
+<!-- 선택 듣기 바 -->
+<div class="select-bar" id="selectBar">
+  <span class="select-count" id="selectCount">🎧 0편 선택</span>
+  <button class="sb-btn" onclick="selectAllAudio()">전체 선택</button>
+  <button class="sb-btn" onclick="clearListenSelect()">선택 해제</button>
+  <button class="sb-play" id="selectPlayBtn" onclick="playSelected()">🎧 선택한 0편 한 번에 듣기</button>
+</div>
+
+<!-- 하단 미니 오디오 플레이어 -->
+<div class="mini-player" id="miniPlayer">
+  <input type="range" class="mini-progress" id="miniProgress" min="0" max="100" step="0.1" value="0" oninput="seekFromMini(this.value)" aria-label="재생 위치">
+  <div class="mini-title-row">
+    <div class="mini-title" id="miniTitle"></div>
+    <span class="mini-order" id="miniOrder">1 / 1</span>
+    <button class="mini-close" onclick="closePlayer()" aria-label="플레이어 닫기">✕</button>
+  </div>
+  <div class="mini-ctrls">
+    <button class="mini-btn" id="miniPrevBtn" onclick="playerPrev()" aria-label="이전 사설">⏮</button>
+    <button class="mini-btn mini-play" id="miniPlayBtn" onclick="playerToggle()" aria-label="재생/일시정지">▶</button>
+    <button class="mini-btn" id="miniNextBtn" onclick="playerNext()" aria-label="다음 사설">⏭</button>
+    <span class="mini-time" id="miniTime">0:00 / 0:00</span>
+    <button class="mini-speed" id="miniSpeedBtn" onclick="cycleSpeed()" aria-label="재생 속도">1x</button>
+  </div>
+</div>
+
+<!-- 단일 오디오 엘리먼트: 모든 재생이 이 인스턴스 하나를 재사용한다 -->
+<audio id="globalAudio" preload="auto" playsinline></audio>
+
 <script>
 const GAS_URL = "https://script.google.com/macros/s/AKfycbyAct4txTSrXP5yBr3yQp5ohMeFCxrO_WEjFd-gO3eVLpjcghuAFguTtercYmxfTeDc/exec";
 
@@ -236,6 +316,7 @@ let selectedItem = null, editMode = false, selPaper = "한겨레";
 let selBlogSource = null, selNewColor = PALETTE[0];
 let cacheEditorialLoaded = false, cacheBlogLoaded = false;
 let activeSourceId = "all";
+let currentView = "list";
 
 // ── 설정 ──────────────────────────────
 function loadSettings() {
@@ -280,6 +361,7 @@ function switchMode(m) {
 
 // ── 뷰 전환 ──────────────────────────
 function showView(v, reload, push) {
+  currentView = v;
   if (v !== "read") stopScroll();
   ["List","Write","Read"].forEach(n =>
     document.getElementById("view"+n).style.display = "none");
@@ -287,6 +369,7 @@ function showView(v, reload, push) {
   document.getElementById("newBtn").style.display = v==="list" ? "" : "none";
   if (v==="list" && reload) { mode==="editorial" ? loadEditorialList() : loadBlogList(); }
   if (push) history.pushState({view:v, mode}, "", "");
+  updateSelectBar();
 }
 
 window.addEventListener("popstate", e => {
@@ -419,7 +502,7 @@ function setActiveSource(id) {
 }
 
 // ── 목록 렌더 ─────────────────────────
-function renderList() {
+function getDisplayList() {
   const q = document.getElementById("searchInput").value;
   let list = mode === "editorial" ? items : blogItems;
 
@@ -427,7 +510,11 @@ function renderList() {
     const src = blogSources.find(s => s.id == activeSourceId);
     if (src) list = list.filter(i => i.source === src.name);
   }
-  list = list.filter(i => i.title.includes(q) || i.content.includes(q) || (i.paper||i.source||"").includes(q));
+  return list.filter(i => i.title.includes(q) || i.content.includes(q) || (i.paper||i.source||"").includes(q));
+}
+function renderList() {
+  const q = document.getElementById("searchInput").value;
+  const list = getDisplayList();
 
   if (!list.length) {
     document.getElementById("listArea").innerHTML =
@@ -437,12 +524,21 @@ function renderList() {
   document.getElementById("listArea").innerHTML = list.map(item => {
     const name = item.paper || item.source || "기타";
     const color = item.paper ? (EDITORIAL_COLORS[item.paper]||"#7f8c8d") : getSourceColor(item.source);
-    return `<div class="card" onclick="openRead('${item.id}')">
-      <div class="card-meta">${tagHtml(name,color)}<span class="card-date">${fmtDate(item.date||item.savedAt)}</span></div>
-      <div class="card-title">${item.title}</div>
-      <div class="card-preview">${item.content}</div>
+    const meta = mode === "editorial" ? getAudioMeta(item.id) : null;
+    const sid = String(item.id);
+    const checked = listenSelected.has(sid) ? "checked" : "";
+    const checkHtml = meta ? `<label class="card-check" onclick="event.stopPropagation()" title="듣기 목록에 선택"><input type="checkbox" ${checked} onclick="event.stopPropagation()" onchange="toggleListenSelect('${sid}', this.checked)" aria-label="듣기 목록에 선택"></label>` : "";
+    const chipHtml = meta ? `<span class="audio-chip">🎧 mp3</span>` : "";
+    return `<div class="card${meta?" has-audio":""}" onclick="openRead('${item.id}')">
+      ${checkHtml}
+      <div class="card-body">
+        <div class="card-meta">${tagHtml(name,color)}<span class="card-date">${fmtDate(item.date||item.savedAt)}</span>${chipHtml}</div>
+        <div class="card-title">${item.title}</div>
+        <div class="card-preview">${item.content}</div>
+      </div>
     </div>`;
   }).join("");
+  updateSelectBar();
 }
 
 // ── 읽기 ─────────────────────────────
@@ -460,6 +556,7 @@ function openRead(id) {
   document.getElementById("progressBar").style.width = "0%";
   showView("read", false, true);
   window.scrollTo(0, 0);
+  updateReadAudio();
 }
 
 // ── 새 글 / 수정 폼 ──────────────────
@@ -716,6 +813,340 @@ function updateProgress() {
 }
 window.addEventListener("scroll", updateProgress);
 
+// ── 오디오(mp3) 플레이어 ──────────────
+const AUDIO_SPEEDS = [1, 1.2, 1.5, 1.75, 2];
+const CACHE_SPEED = "audioSpeed";
+let audioManifest = {};
+let listenSelected = new Set();
+let playlist = [], playerIdx = -1, playerActive = false, currentAudioId = null;
+let preloadedId = null, lastPosUpdate = 0;
+let playbackRate = parseFloat(localStorage.getItem(CACHE_SPEED) || "1");
+if (!AUDIO_SPEEDS.includes(playbackRate)) playbackRate = 1;
+const audioEl = document.getElementById("globalAudio");
+
+function getAudioMeta(id) {
+  const m = audioManifest[String(id)];
+  return m && m.file ? m : null;
+}
+function fmtTime(sec) {
+  if (!isFinite(sec) || sec < 0) sec = 0;
+  const s = Math.floor(sec);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+async function loadAudioManifest() {
+  try {
+    const res = await fetch("audio/manifest.json?t=" + Date.now(), {cache: "no-store"});
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    audioManifest = data.articles || {};
+  } catch (e) {
+    console.warn("audio manifest load failed:", e);
+    audioManifest = {};
+  }
+  if (mode === "editorial" && cacheEditorialLoaded) renderList();
+  updateSelectBar();
+  updateReadAudio();
+}
+
+// ── 리스트 선택 ───────────────────────
+function toggleListenSelect(id, checked) {
+  id = String(id);
+  if (checked) listenSelected.add(id); else listenSelected.delete(id);
+  updateSelectBar();
+}
+function updateSelectBar() {
+  const valid = new Set(items.filter(i => getAudioMeta(i.id)).map(i => String(i.id)));
+  for (const id of [...listenSelected]) if (!valid.has(id)) listenSelected.delete(id);
+  const count = listenSelected.size;
+  const bar = document.getElementById("selectBar");
+  const show = mode === "editorial" && currentView === "list" && count > 0;
+  bar.classList.toggle("on", show);
+  document.body.classList.toggle("select-open", mode === "editorial" && currentView === "list" && count > 0);
+  if (count > 0) {
+    document.getElementById("selectCount").textContent = `🎧 ${count}편 선택`;
+    document.getElementById("selectPlayBtn").textContent = `🎧 선택한 ${count}편 한 번에 듣기`;
+  }
+}
+function selectAllAudio() {
+  const list = getDisplayList().filter(i => getAudioMeta(i.id));
+  if (!list.length) { toast("선택할 수 있는 mp3 사설이 없습니다."); return; }
+  list.forEach(i => listenSelected.add(String(i.id)));
+  renderList();
+  toast(`🎧 ${list.length}편을 선택했습니다.`);
+}
+function clearListenSelect() {
+  listenSelected.clear();
+  renderList();
+}
+function playSelected() {
+  const display = getDisplayList().filter(i => getAudioMeta(i.id) && listenSelected.has(String(i.id))).map(i => String(i.id));
+  const rest = items.filter(i => getAudioMeta(i.id) && listenSelected.has(String(i.id)) && !display.includes(String(i.id))).map(i => String(i.id));
+  const ids = display.concat(rest);
+  if (!ids.length) { toast("선택한 사설이 없습니다."); return; }
+  startPlaylist(ids, 0, true);
+}
+
+// ── 재생 엔진: 단일 <audio> 인스턴스 재사용 ──
+function startPlaylist(ids, idx, autoplay) {
+  if (!ids.length) return;
+  playlist = ids.slice();
+  playerIdx = Math.max(0, Math.min(idx || 0, playlist.length - 1));
+  playerActive = true;
+  document.getElementById("miniPlayer").classList.add("on");
+  document.body.classList.add("has-player");
+  updateSelectBar();
+  loadTrack(playerIdx, autoplay);
+}
+function loadTrack(idx, autoplay) {
+  if (idx < 0 || idx >= playlist.length) return;
+  playerIdx = idx;
+  const id = playlist[idx];
+  const m = getAudioMeta(id);
+  if (!m) {
+    if (idx + 1 < playlist.length) return loadTrack(idx + 1, autoplay);
+    return;
+  }
+  currentAudioId = id;
+  preloadedId = null;
+  audioEl.src = m.file;
+  audioEl.defaultPlaybackRate = playbackRate;
+  audioEl.playbackRate = playbackRate;
+  audioEl.load();
+  updatePlayerUI();
+  updateMediaSession();
+  updateReadAudio();
+  if (autoplay) {
+    const p = audioEl.play();
+    if (p && p.catch) p.catch(e => { console.warn("audio play failed:", e); updatePlayerUI(); updateReadAudio(); });
+  }
+  preloadUpcoming(true);
+}
+// 다음 곡 mp3를 미리 받아 두어(HTTP 캐시) 곡 전환 지연을 줄인다
+function preloadUpcoming(immediate) {
+  if (!playerActive || playerIdx < 0 || playerIdx >= playlist.length - 1) return;
+  const nextId = playlist[playerIdx + 1];
+  if (!nextId || preloadedId === nextId) return;
+  const m = getAudioMeta(nextId);
+  if (!m) return;
+  const dur = isFinite(audioEl.duration) && audioEl.duration > 0 ? audioEl.duration : ((getAudioMeta(currentAudioId) || {}).duration || 0);
+  const remaining = dur ? dur - (audioEl.currentTime || 0) : 0;
+  if (!immediate && remaining > 30) return;
+  preloadedId = nextId;
+  try {
+    fetch(m.file, {cache: "force-cache"})
+      .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.blob(); })
+      .then(() => {})
+      .catch(() => { if (preloadedId === nextId) preloadedId = null; });
+  } catch (e) { preloadedId = null; }
+}
+function playerToggle() {
+  if (!playerActive || playerIdx < 0) return;
+  if (audioEl.paused || audioEl.ended) {
+    if (audioEl.ended) audioEl.currentTime = 0;
+    const p = audioEl.play();
+    if (p && p.catch) p.catch(() => {});
+  } else {
+    audioEl.pause();
+  }
+  updatePlayerUI();
+  updateReadAudio();
+}
+function playerPrev() {
+  if (!playerActive) return;
+  if (audioEl.currentTime > 3 || playerIdx <= 0) { audioEl.currentTime = 0; updateTimeUI(); return; }
+  loadTrack(playerIdx - 1, true);
+}
+function playerNext() {
+  if (!playerActive) return;
+  if (playerIdx < playlist.length - 1) loadTrack(playerIdx + 1, true);
+  else toast("마지막 사설입니다.");
+}
+function closePlayer() {
+  audioEl.pause();
+  audioEl.removeAttribute("src");
+  audioEl.load();
+  playlist = []; playerIdx = -1; playerActive = false; currentAudioId = null; preloadedId = null;
+  document.getElementById("miniPlayer").classList.remove("on");
+  document.body.classList.remove("has-player");
+  if ("mediaSession" in navigator) {
+    try { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = "none"; } catch (e) {}
+  }
+  updateSelectBar();
+  updateReadAudio();
+}
+function seekToFraction(frac) {
+  if (!isFinite(audioEl.duration) || audioEl.duration <= 0) return;
+  audioEl.currentTime = Math.max(0, Math.min(1, frac)) * audioEl.duration;
+  updateTimeUI();
+}
+function setSpeed(rate) {
+  playbackRate = rate;
+  audioEl.defaultPlaybackRate = rate;
+  audioEl.playbackRate = rate;
+  localStorage.setItem(CACHE_SPEED, String(rate));
+  updateSpeedUI();
+  updatePlayerUI();
+  updateReadAudio();
+  updateMediaSessionPosition(true);
+}
+function cycleSpeed() {
+  const i = AUDIO_SPEEDS.indexOf(playbackRate);
+  setSpeed(AUDIO_SPEEDS[(i + 1) % AUDIO_SPEEDS.length]);
+}
+function toggleReadAudio() {
+  if (!selectedItem) return;
+  const id = String(selectedItem.id);
+  if (!getAudioMeta(id)) return;
+  if (playerActive && currentAudioId === id) { playerToggle(); return; }
+  startPlaylist([id], 0, true);
+}
+function seekFromRead(v) {
+  if (!selectedItem || currentAudioId !== String(selectedItem.id)) return;
+  seekToFraction(parseFloat(v) / 100);
+}
+function seekFromMini(v) { seekToFraction(parseFloat(v) / 100); }
+function handleAudioEnded() {
+  if (!playerActive) return;
+  if (playerIdx < playlist.length - 1) {
+    // 같은 audioEl을 재사용해 곡이 끝나면 즉시 다음 편을 이어서 재생 (백그라운드에서도 연속 재생)
+    loadTrack(playerIdx + 1, true);
+  } else {
+    updatePlayerUI();
+    updateReadAudio();
+    toast("🎧 선택한 사설을 모두 들었습니다.");
+  }
+}
+
+// ── UI 업데이트 ───────────────────────
+function updateSpeedUI() {
+  document.getElementById("miniSpeedBtn").textContent = playbackRate + "x";
+  document.querySelectorAll("#readSpeeds .speed-chip").forEach(b => b.classList.toggle("active", parseFloat(b.dataset.speed) === playbackRate));
+}
+function renderReadSpeeds() {
+  document.getElementById("readSpeeds").innerHTML = AUDIO_SPEEDS.map(r =>
+    `<button class="speed-chip ${r===playbackRate?"active":""}" data-speed="${r}" onclick="setSpeed(${r})">${r}x</button>`).join("");
+}
+function updatePlayerUI() {
+  if (!playerActive || playerIdx < 0) return;
+  const m = getAudioMeta(currentAudioId) || {};
+  const title = (m.title || "사설").replace(/^\[피클\]\s*/, "");
+  document.getElementById("miniTitle").textContent = title;
+  document.getElementById("miniOrder").textContent = `${playerIdx + 1} / ${playlist.length}`;
+  document.getElementById("miniPlayBtn").textContent = (audioEl.paused || audioEl.ended) ? "▶" : "⏸";
+  document.getElementById("miniNextBtn").disabled = playerIdx >= playlist.length - 1;
+  document.getElementById("miniPrevBtn").disabled = playerIdx <= 0 && (audioEl.currentTime || 0) <= 3;
+  updateSpeedUI();
+  updateTimeUI();
+  if ("mediaSession" in navigator) {
+    try { navigator.mediaSession.playbackState = (audioEl.paused || audioEl.ended) ? "paused" : "playing"; } catch (e) {}
+  }
+}
+function updateTimeUI() {
+  const dur = (isFinite(audioEl.duration) && audioEl.duration > 0) ? audioEl.duration : ((getAudioMeta(currentAudioId) || {}).duration || 0);
+  const cur = audioEl.currentTime || 0;
+  const pct = dur ? Math.max(0, Math.min(100, cur / dur * 100)) : 0;
+  const miniProg = document.getElementById("miniProgress");
+  if (document.activeElement !== miniProg) miniProg.value = pct;
+  document.getElementById("miniTime").textContent = `${fmtTime(cur)} / ${fmtTime(dur)}`;
+  const prevBtn = document.getElementById("miniPrevBtn");
+  if (prevBtn) prevBtn.disabled = playerIdx <= 0 && cur <= 3;
+  if (selectedItem && currentAudioId === String(selectedItem.id)) {
+    const rr = document.getElementById("readAudioRange");
+    if (document.activeElement !== rr) rr.value = pct;
+    document.getElementById("readAudioCur").textContent = fmtTime(cur);
+    document.getElementById("readAudioDur").textContent = fmtTime(dur);
+  }
+}
+function updateReadAudio() {
+  const box = document.getElementById("readAudio");
+  if (!box) return;
+  const id = selectedItem ? String(selectedItem.id) : null;
+  const m = id ? getAudioMeta(id) : null;
+  if (!m) { box.style.display = "none"; return; }
+  box.style.display = "block";
+  const isCurrent = playerActive && currentAudioId === id;
+  const dur = (isCurrent && isFinite(audioEl.duration) && audioEl.duration > 0) ? audioEl.duration : (m.duration || 0);
+  const cur = isCurrent ? (audioEl.currentTime || 0) : 0;
+  const playing = isCurrent && !audioEl.paused && !audioEl.ended;
+  document.getElementById("readAudioPlay").textContent = playing ? "⏸" : "▶";
+  document.getElementById("readAudioLabel").textContent = playing ? "🎧 듣는 중" : "🎧 이 사설 듣기";
+  document.getElementById("readAudioCur").textContent = fmtTime(cur);
+  document.getElementById("readAudioDur").textContent = fmtTime(dur);
+  const rr = document.getElementById("readAudioRange");
+  rr.value = dur ? Math.max(0, Math.min(100, cur / dur * 100)) : 0;
+  renderReadSpeeds();
+}
+
+// ── MediaSession (모바일 잠금화면·백그라운드 제어) ──
+function updateMediaSession() {
+  if (!("mediaSession" in navigator)) return;
+  const m = getAudioMeta(currentAudioId);
+  if (!m) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: m.title || "",
+      artist: m.paper || "사설 보관함",
+      album: "사설 보관함" + (m.date ? " · " + m.date : "")
+    });
+  } catch (e) {}
+  updateMediaSessionPosition(true);
+}
+function updateMediaSessionPosition(force) {
+  if (!("mediaSession" in navigator)) return;
+  const now = Date.now();
+  if (!force && now - lastPosUpdate < 900) return;
+  const dur = audioEl.duration;
+  if (!isFinite(dur) || dur <= 0) return;
+  lastPosUpdate = now;
+  try {
+    navigator.mediaSession.setPositionState({
+      duration: dur,
+      playbackRate: playbackRate,
+      position: Math.min(Math.max(0, audioEl.currentTime || 0), dur)
+    });
+  } catch (e) {}
+}
+function initMediaSession() {
+  if (!("mediaSession" in navigator)) return;
+  const ms = navigator.mediaSession;
+  const safe = (action, fn) => { try { ms.setActionHandler(action, fn); } catch (e) {} };
+  safe("play", () => { if (playerActive && (audioEl.paused || audioEl.ended)) { if (audioEl.ended) audioEl.currentTime = 0; audioEl.play().catch(() => {}); } });
+  safe("pause", () => { audioEl.pause(); });
+  safe("previoustrack", () => playerPrev());
+  safe("nexttrack", () => playerNext());
+  safe("seekbackward", (d) => { audioEl.currentTime = Math.max(0, audioEl.currentTime - ((d && d.seekOffset) || 15)); });
+  safe("seekforward", (d) => {
+    const t = audioEl.currentTime + ((d && d.seekOffset) || 15);
+    audioEl.currentTime = Math.min(isFinite(audioEl.duration) ? audioEl.duration : t, t);
+  });
+  safe("seekto", (d) => {
+    if (!d || d.seekTime == null) return;
+    if (d.fastSeek && "fastSeek" in audioEl) audioEl.fastSeek(d.seekTime);
+    else audioEl.currentTime = d.seekTime;
+  });
+  safe("stop", () => { if (playerActive) { audioEl.pause(); audioEl.currentTime = 0; } });
+}
+function initAudioPlayer() {
+  initMediaSession();
+  updateSpeedUI();
+  renderReadSpeeds();
+  audioEl.addEventListener("play", () => { updatePlayerUI(); updateReadAudio(); });
+  audioEl.addEventListener("pause", () => { updatePlayerUI(); updateReadAudio(); });
+  audioEl.addEventListener("ended", handleAudioEnded);
+  audioEl.addEventListener("loadedmetadata", () => { updateTimeUI(); updateMediaSessionPosition(true); });
+  audioEl.addEventListener("ratechange", () => updateSpeedUI());
+  audioEl.addEventListener("timeupdate", () => {
+    updateTimeUI();
+    preloadUpcoming(false);
+    updateMediaSessionPosition(false);
+  });
+  audioEl.addEventListener("error", () => {
+    if (!currentAudioId) return;
+    console.warn("audio error:", currentAudioId);
+    if (playerActive && playerIdx < playlist.length - 1) { toast("⚠️ 재생 오류, 다음 사설로 넘어갑니다."); loadTrack(playerIdx + 1, true); }
+  });
+}
+
 // ── 초기화 ───────────────────────────
 loadSettings();
 history.replaceState({view:"list", mode:"editorial"}, "", "");
@@ -723,6 +1154,8 @@ history.replaceState({view:"list", mode:"editorial"}, "", "");
 loadBlogSources();
 fetchBlog();
 loadEditorialList();
+initAudioPlayer();
+loadAudioManifest();
 </script>
 </body>
 </html>
