@@ -120,15 +120,12 @@
   .sb-play { padding: 9px 14px; border-radius: 8px; border: none; background: #4a90d9; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; }
 
   .audio-card { display: none; background: #f7faff; border: 1.5px solid #dbe9fb; border-radius: 14px; padding: 14px 16px 12px; margin-bottom: 18px; }
-  .audio-top { display: flex; align-items: center; gap: 12px; }
+  .audio-top { display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; }
   .audio-play { width: 46px; height: 46px; border-radius: 50%; border: none; background: #4a90d9; color: #fff; font-size: 19px; cursor: pointer; flex-shrink: 0; }
   .audio-info { flex: 1; min-width: 0; }
-  .audio-label { font-size: 13px; font-weight: 700; color: #4a90d9; margin-bottom: 2px; }
-  .audio-time { font-size: 13px; color: #666; font-variant-numeric: tabular-nums; }
+  .audio-label { font-size: 13px; font-weight: 700; color: #4a90d9; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .audio-time { font-size: 13px; color: #666; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .audio-range { width: 100%; accent-color: #4a90d9; margin-top: 10px; cursor: pointer; }
-  .audio-speeds { display: flex; gap: 4px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
-  .speed-chip { padding: 5px 7px; border-radius: 8px; border: 1.5px solid #dde3ec; background: #fff; color: #777; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap; }
-  .speed-chip.active { border-color: #4a90d9; color: #4a90d9; background: #eaf3fc; }
 
   .mini-player { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 220; background: #1a1a2e; color: #fff; box-shadow: 0 -4px 16px rgba(0,0,0,0.25); padding: 0 14px 10px; }
   .mini-player.on { display: block; }
@@ -142,7 +139,6 @@
   .mini-btn:disabled { opacity: 0.3; cursor: default; }
   .mini-play { background: #4a90d9; width: 42px; height: 42px; font-size: 18px; }
   .mini-time { font-size: 12px; color: #bbb; font-variant-numeric: tabular-nums; margin-left: 2px; white-space: nowrap; }
-  .mini-speed { margin-left: auto; background: #ffffff1a; border: none; color: #fff; border-radius: 8px; padding: 8px 12px; font-weight: 700; font-size: 13px; cursor: pointer; flex-shrink: 0; }
 
   .empty { text-align: center; color: #aaa; margin-top: 60px; }
   .empty-icon { font-size: 48px; margin-bottom: 12px; }
@@ -229,7 +225,6 @@
             <div class="audio-label" id="readAudioLabel">🎧 이 사설 듣기</div>
             <div class="audio-time"><span id="readAudioCur">0:00</span> / <span id="readAudioDur">0:00</span></div>
           </div>
-          <div class="audio-speeds" id="readSpeeds"></div>
         </div>
         <input type="range" class="audio-range" id="readAudioRange" min="0" max="100" step="0.1" value="0" oninput="seekFromRead(this.value)" aria-label="재생 위치">
       </div>
@@ -292,7 +287,6 @@
     <button class="mini-btn mini-play" id="miniPlayBtn" onclick="playerToggle()" aria-label="재생/일시정지">▶</button>
     <button class="mini-btn" id="miniNextBtn" onclick="playerNext()" aria-label="다음 사설">⏭</button>
     <span class="mini-time" id="miniTime">0:00 / 0:00</span>
-    <button class="mini-speed" id="miniSpeedBtn" onclick="cycleSpeed()" aria-label="재생 속도">1x</button>
   </div>
 </div>
 
@@ -814,14 +808,10 @@ function updateProgress() {
 window.addEventListener("scroll", updateProgress);
 
 // ── 오디오(mp3) 플레이어 ──────────────
-const AUDIO_SPEEDS = [1, 1.2, 1.5, 1.75, 2];
-const CACHE_SPEED = "audioSpeed";
 let audioManifest = {};
 let listenSelected = new Set();
 let playlist = [], playerIdx = -1, playerActive = false, currentAudioId = null;
 let preloadedId = null, lastPosUpdate = 0;
-let playbackRate = parseFloat(localStorage.getItem(CACHE_SPEED) || "1");
-if (!AUDIO_SPEEDS.includes(playbackRate)) playbackRate = 1;
 const audioEl = document.getElementById("globalAudio");
 
 function getAudioMeta(id) {
@@ -913,8 +903,8 @@ function loadTrack(idx, autoplay) {
   currentAudioId = id;
   preloadedId = null;
   audioEl.src = getAudioUrl(m);
-  audioEl.defaultPlaybackRate = playbackRate;
-  audioEl.playbackRate = playbackRate;
+  audioEl.defaultPlaybackRate = 1;
+  audioEl.playbackRate = 1;
   audioEl.load();
   updatePlayerUI();
   updateMediaSession();
@@ -983,20 +973,6 @@ function seekToFraction(frac) {
   audioEl.currentTime = Math.max(0, Math.min(1, frac)) * audioEl.duration;
   updateTimeUI();
 }
-function setSpeed(rate) {
-  playbackRate = rate;
-  audioEl.defaultPlaybackRate = rate;
-  audioEl.playbackRate = rate;
-  localStorage.setItem(CACHE_SPEED, String(rate));
-  updateSpeedUI();
-  updatePlayerUI();
-  updateReadAudio();
-  updateMediaSessionPosition(true);
-}
-function cycleSpeed() {
-  const i = AUDIO_SPEEDS.indexOf(playbackRate);
-  setSpeed(AUDIO_SPEEDS[(i + 1) % AUDIO_SPEEDS.length]);
-}
 function toggleReadAudio() {
   if (!selectedItem) return;
   const id = String(selectedItem.id);
@@ -1022,14 +998,6 @@ function handleAudioEnded() {
 }
 
 // ── UI 업데이트 ───────────────────────
-function updateSpeedUI() {
-  document.getElementById("miniSpeedBtn").textContent = playbackRate + "x";
-  document.querySelectorAll("#readSpeeds .speed-chip").forEach(b => b.classList.toggle("active", parseFloat(b.dataset.speed) === playbackRate));
-}
-function renderReadSpeeds() {
-  document.getElementById("readSpeeds").innerHTML = AUDIO_SPEEDS.map(r =>
-    `<button class="speed-chip ${r===playbackRate?"active":""}" data-speed="${r}" onclick="setSpeed(${r})">${r}x</button>`).join("");
-}
 function updatePlayerUI() {
   if (!playerActive || playerIdx < 0) return;
   const m = getAudioMeta(currentAudioId) || {};
@@ -1039,7 +1007,6 @@ function updatePlayerUI() {
   document.getElementById("miniPlayBtn").textContent = (audioEl.paused || audioEl.ended) ? "▶" : "⏸";
   document.getElementById("miniNextBtn").disabled = playerIdx >= playlist.length - 1;
   document.getElementById("miniPrevBtn").disabled = playerIdx <= 0 && (audioEl.currentTime || 0) <= 3;
-  updateSpeedUI();
   updateTimeUI();
   if ("mediaSession" in navigator) {
     try { navigator.mediaSession.playbackState = (audioEl.paused || audioEl.ended) ? "paused" : "playing"; } catch (e) {}
@@ -1078,7 +1045,6 @@ function updateReadAudio() {
   document.getElementById("readAudioDur").textContent = fmtTime(dur);
   const rr = document.getElementById("readAudioRange");
   rr.value = dur ? Math.max(0, Math.min(100, cur / dur * 100)) : 0;
-  renderReadSpeeds();
 }
 
 // ── MediaSession (모바일 잠금화면·백그라운드 제어) ──
@@ -1105,7 +1071,7 @@ function updateMediaSessionPosition(force) {
   try {
     navigator.mediaSession.setPositionState({
       duration: dur,
-      playbackRate: playbackRate,
+      playbackRate: 1,
       position: Math.min(Math.max(0, audioEl.currentTime || 0), dur)
     });
   } catch (e) {}
@@ -1132,13 +1098,10 @@ function initMediaSession() {
 }
 function initAudioPlayer() {
   initMediaSession();
-  updateSpeedUI();
-  renderReadSpeeds();
   audioEl.addEventListener("play", () => { updatePlayerUI(); updateReadAudio(); });
   audioEl.addEventListener("pause", () => { updatePlayerUI(); updateReadAudio(); });
   audioEl.addEventListener("ended", handleAudioEnded);
   audioEl.addEventListener("loadedmetadata", () => { updateTimeUI(); updateMediaSessionPosition(true); });
-  audioEl.addEventListener("ratechange", () => updateSpeedUI());
   audioEl.addEventListener("timeupdate", () => {
     updateTimeUI();
     preloadUpcoming(false);
