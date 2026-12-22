@@ -672,9 +672,14 @@ async function deleteSelected() {
     if (data.ok) {
       toast("🗑️ 삭제되었습니다.");
       if (mode === "editorial") {
+        const deletedId = String(selectedItem.id);
         items = items.filter(i => i.id != selectedItem.id);
         localStorage.setItem(CACHE_EDITORIAL, JSON.stringify(items));
         document.getElementById("badgeEditorial").textContent = items.length;
+        listenSelected.delete(deletedId);
+        // 삭제된 사설이 재생 중이거나 재생 목록에 있으면 하단 미니 플레이어를 바로 닫는다
+        if (String(currentAudioId) === deletedId || playlist.includes(deletedId)) closePlayer();
+        updateSelectBar();
       } else {
         blogItems = blogItems.filter(i => i.id != selectedItem.id);
         localStorage.setItem(CACHE_BLOG, JSON.stringify(blogItems));
