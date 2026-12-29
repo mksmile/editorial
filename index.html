@@ -292,6 +292,7 @@
 
 <!-- 단일 오디오 엘리먼트: 모든 재생이 이 인스턴스 하나를 재사용한다 -->
 <audio id="globalAudio" preload="auto" playsinline></audio>
+<audio id="preloadAudio" preload="auto" style="display:none"></audio>
 
 <script>
 const GAS_URL = "https://script.google.com/macros/s/AKfycbyAct4txTSrXP5yBr3yQp5ohMeFCxrO_WEjFd-gO3eVLpjcghuAFguTtercYmxfTeDc/exec";
@@ -817,7 +818,9 @@ let audioManifest = {};
 let listenSelected = new Set();
 let playlist = [], playerIdx = -1, playerActive = false, currentAudioId = null;
 let preloadedId = null, lastPosUpdate = 0;
+let trackGen = 0, retryCount = 0, endedHandledGen = -1, playIntent = false;
 const audioEl = document.getElementById("globalAudio");
+const preloadEl = document.getElementById("preloadAudio");
 
 function getAudioMeta(id) {
   const m = audioManifest[String(id)];
@@ -878,10 +881,18 @@ function clearListenSelect() {
   renderList();
 }
 function playSelected() {
-  const display = getDisplayList().filter(i => getAudioMeta(i.id) && listenSelected.has(String(i.id))).map(i => String(i.id));
-  const rest = items.filter(i => getAudioMeta(i.id) && listenSelected.has(String(i.id)) && !display.includes(String(i.id))).map(i => String(i.id));
-  const ids = display.concat(rest);
-  if (!ids.length) { toast("선택한 사설이 없습니다."); return; }
+  const selected = items.filter(i => getAudioMeta(i.id) && listenSelected.has(String(i.id)));
+  if (!selected.length) { toast("선택한 사설이 없습니다."); return; }
+  // 등록된 오래된 순서부터 재생: 날짜 오름차순 → 같은 날은 등록순(id 오름차순)
+  selected.sort((a, b) => {
+    const da = new Date(a.date || 0).getTime() || 0;
+    const db = new Date(b.date || 0).getTime() || 0;
+    if (da !== db) return da - db;
+    const na = Number(a.id), nb = Number(b.id);
+    if (isFinite(na) && isFinite(nb) && na !== nb) return na - nb;
+    return String(a.id).localeCompare(String(b.id));
+  });
+  const ids = selected.map(i => String(i.id));
   startPlaylist(ids, 0, true);
 }
 
@@ -896,6 +907,24 @@ function startPlaylist(ids, idx, autoplay) {
   updateSelectBar();
   loadTrack(playerIdx, autoplay);
 }
+function playWithRetry(gen) {
+  const p = audioEl.play();
+  if (p && p.catch) {
+    p.catch(e => {
+      if (gen !== trackGen || !playIntent) return;
+      console.warn("audio play pending/rejected:", e);
+      audioEl.addEventListener("canplay", () => {
+        if (gen !== trackGen || !playIntent || !audioEl.paused) return;
+        const p2 = audioEl.play();
+        if (p2 && p2.catch) p2.catch(() => {
+          if (gen === trackGen) toast("▶ 재생 버튼을 눌러 이어 들어주세요.");
+          updatePlayerUI(); updateReadAudio();
+        });
+      }, { once: true });
+      updatePlayerUI(); updateReadAudio();
+    });
+  }
+}
 function loadTrack(idx, autoplay) {
   if (idx < 0 || idx >= playlist.length) return;
   playerIdx = idx;
@@ -905,6 +934,9 @@ function loadTrack(idx, autoplay) {
     if (idx + 1 < playlist.length) return loadTrack(idx + 1, autoplay);
     return;
   }
+  const gen = ++trackGen;
+  retryCount = 0;
+  playIntent = !!autoplay;
   currentAudioId = id;
   preloadedId = null;
   audioEl.src = getAudioUrl(m);
@@ -914,13 +946,10 @@ function loadTrack(idx, autoplay) {
   updatePlayerUI();
   updateMediaSession();
   updateReadAudio();
-  if (autoplay) {
-    const p = audioEl.play();
-    if (p && p.catch) p.catch(e => { console.warn("audio play failed:", e); updatePlayerUI(); updateReadAudio(); });
-  }
+  if (autoplay) playWithRetry(gen);
   preloadUpcoming(true);
 }
-// 다음 곡 mp3를 미리 받아 두어(HTTP 캐시) 곡 전환 지연을 줄인다
+// 다음 곡 mp3를 숨은 <audio>로 미리 받아 두어 곡 전환 지연을 줄인다
 function preloadUpcoming(immediate) {
   if (!playerActive || playerIdx < 0 || playerIdx >= playlist.length - 1) return;
   const nextId = playlist[playerIdx + 1];
@@ -929,22 +958,21 @@ function preloadUpcoming(immediate) {
   if (!m) return;
   const dur = isFinite(audioEl.duration) && audioEl.duration > 0 ? audioEl.duration : ((getAudioMeta(currentAudioId) || {}).duration || 0);
   const remaining = dur ? dur - (audioEl.currentTime || 0) : 0;
-  if (!immediate && remaining > 30) return;
+  if (!immediate && remaining > 60) return;
   preloadedId = nextId;
   try {
-    fetch(getAudioUrl(m), {cache: "force-cache"})
-      .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.blob(); })
-      .then(() => {})
-      .catch(() => { if (preloadedId === nextId) preloadedId = null; });
+    preloadEl.src = getAudioUrl(m);
+    preloadEl.load();
   } catch (e) { preloadedId = null; }
 }
 function playerToggle() {
   if (!playerActive || playerIdx < 0) return;
   if (audioEl.paused || audioEl.ended) {
     if (audioEl.ended) audioEl.currentTime = 0;
-    const p = audioEl.play();
-    if (p && p.catch) p.catch(() => {});
+    playIntent = true;
+    playWithRetry(trackGen);
   } else {
+    playIntent = false;
     audioEl.pause();
   }
   updatePlayerUI();
@@ -961,9 +989,13 @@ function playerNext() {
   else toast("마지막 사설입니다.");
 }
 function closePlayer() {
+  trackGen++;
+  playIntent = false;
   audioEl.pause();
   audioEl.removeAttribute("src");
   audioEl.load();
+  preloadEl.removeAttribute("src");
+  preloadEl.load();
   playlist = []; playerIdx = -1; playerActive = false; currentAudioId = null; preloadedId = null;
   document.getElementById("miniPlayer").classList.remove("on");
   document.body.classList.remove("has-player");
@@ -991,11 +1023,13 @@ function seekFromRead(v) {
 }
 function seekFromMini(v) { seekToFraction(parseFloat(v) / 100); }
 function handleAudioEnded() {
-  if (!playerActive) return;
+  if (!playerActive || endedHandledGen === trackGen) return;
+  endedHandledGen = trackGen;
   if (playerIdx < playlist.length - 1) {
     // 같은 audioEl을 재사용해 곡이 끝나면 즉시 다음 편을 이어서 재생 (백그라운드에서도 연속 재생)
     loadTrack(playerIdx + 1, true);
   } else {
+    playIntent = false;
     updatePlayerUI();
     updateReadAudio();
     toast("🎧 선택한 사설을 모두 들었습니다.");
@@ -1113,9 +1147,36 @@ function initAudioPlayer() {
     updateMediaSessionPosition(false);
   });
   audioEl.addEventListener("error", () => {
-    if (!currentAudioId) return;
-    console.warn("audio error:", currentAudioId);
-    if (playerActive && playerIdx < playlist.length - 1) { toast("⚠️ 재생 오류, 다음 사설로 넘어갑니다."); loadTrack(playerIdx + 1, true); }
+    if (!currentAudioId || !playerActive) return;
+    const gen = trackGen;
+    console.warn("audio error:", currentAudioId, "retry:", retryCount);
+    if (retryCount < 2) {
+      retryCount++;
+      setTimeout(() => {
+        if (gen !== trackGen || !playerActive) return;
+        audioEl.load();
+        if (playIntent) playWithRetry(gen);
+      }, 800);
+      return;
+    }
+    if (playerIdx < playlist.length - 1) {
+      toast("⚠️ 재생 오류로 다음 사설로 넘어갑니다.");
+      loadTrack(playerIdx + 1, true);
+    } else {
+      toast("⚠️ 마지막 사설을 불러오지 못했습니다.");
+      updatePlayerUI(); updateReadAudio();
+    }
+  });
+  // 백그라운드/인앱브라우저에서 ended 이벤트를 놓친 경우 복구
+  setInterval(() => {
+    if (!playerActive || !audioEl.paused) return;
+    const dur = audioEl.duration;
+    if (audioEl.ended || (isFinite(dur) && dur > 0 && audioEl.currentTime >= dur - 0.3)) {
+      handleAudioEnded();
+    }
+  }, 3000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && playerActive && audioEl.ended) handleAudioEnded();
   });
 }
 
